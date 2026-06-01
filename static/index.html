@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TranscribeX — Free Video to Text</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@300;400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   RESET & ROOT
+═══════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:          #0d1117;
+  --bg2:         #111820;
+  --surface:     #161d27;
+  --surface2:    #1c2535;
+  --surface3:    #212d40;
+  --border:      #1e2d3d;
+  --border2:     #253548;
+  --text:        #e2e8f4;
+  --text2:       #8fa3bf;
+  --text3:       #5a7290;
+  --accent:      #00e5a0;
+  --accent-dim:  rgba(0,229,160,0.12);
+  --accent-glow: rgba(0,229,160,0.25);
+  --blue:        #38bdf8;
+  --blue-dim:    rgba(56,189,248,0.1);
+  --purple:      #a78bfa;
+  --purple-dim:  rgba(167,139,250,0.1);
+  --gold:        #fbbf24;
+  --gold-dim:    rgba(251,191,36,0.1);
+  --red:         #f87171;
+  --red-dim:     rgba(248,113,113,0.1);
+  --orange:      #fb923c;
+  --sidebar-w:   220px;
+  --sans:        'Outfit', sans-serif;
+  --mono:        'Geist Mono', monospace;
+  --radius:      10px;
+  --radius-lg:   16px;
+}
+
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ═══════════════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════════════ */
+.sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  z-index: 10;
+}
+
+.sidebar-logo {
+  padding: 20px 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.sidebar-logo-icon {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--accent), var(--blue));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  box-shadow: 0 0 16px var(--accent-glow);
+}
+.sidebar-logo-name {
+  font-size: 16px; font-weight: 700;
+  background: linear-gradient(135deg, var(--text), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  letter-spacing: -0.3px;
+}
+
+.sidebar-section {
+  padding: 16px 10px 4px;
+  flex-shrink: 0;
+}
+.sidebar-section-label {
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--text3); padding: 0 6px; margin-bottom: 4px;
+}
+
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text2);
+  font-size: 13.5px; font-weight: 500;
+  transition: all 0.15s;
+  user-select: none;
+  margin-bottom: 1px;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+.nav-item.active .nav-icon { opacity: 1; }
+.nav-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+
+/* Status box */
+.status-box {
+  margin: auto 10px 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  flex-shrink: 0;
+}
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent);
+  display: inline-block; margin-right: 6px;
+  box-shadow: 0 0 6px var(--accent);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity: 1; box-shadow: 0 0 6px var(--accent); }
+  50%      { opacity: 0.6; box-shadow: 0 0 12px var(--accent); }
+}
+.status-title {
+  font-size: 12px; font-weight: 600; margin-bottom: 8px;
+  display: flex; align-items: center;
+}
+.status-row {
+  display: flex; justify-content: space-between;
+  font-size: 11px; color: var(--text2);
+  margin-top: 4px;
+}
+.status-val {
+  font-family: var(--mono);
+  color: var(--accent); font-size: 11px;
+}
+
+.sidebar-footer {
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.sidebar-footer-text {
+  font-size: 11px; color: var(--text3);
+  display: flex; align-items: center; gap: 5px;
+  line-height: 1.6;
+}
+
+/* ═══════════════════════════════════════════════
+   MAIN CONTENT
+═══════════════════════════════════════════════ */
+.main {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  height: 100vh;
+  background: var(--bg2);
+  position: relative;
+}
+
+/* Subtle background pattern */
+.main::before {
+  content: '';
+  position: fixed;
+  top: 0; left: var(--sidebar-w); right: 0; bottom: 0;
+  background-image:
+    radial-gradient(circle at 70% 20%, rgba(0,229,160,0.04) 0%, transparent 50%),
+    radial-gradient(circle at 20% 80%, rgba(56,189,248,0.03) 0%, transparent 50%);
+  pointer-events: none; z-index: 0;
+}
+
+/* Pages */
+.page { display: none; position: relative; z-index: 1; }
+.page.active { display: block; }
+
+/* ═══════════════════════════════════════════════
+   DASHBOARD PAGE
+═══════════════════════════════════════════════ */
+.dashboard-hero {
+  text-align: center;
+  padding: 44px 40px 28px;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 100px;
+  padding: 5px 14px;
+  font-size: 12px; color: var(--accent);
+  font-family: var(--mono);
+  margin-bottom: 16px;
+}
+.hero-badge::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+.hero-title {
+  font-size: 36px; font-weight: 700; letter-spacing: -0.8px;
+  background: linear-gradient(135deg, var(--text) 40%, var(--accent) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 6px;
+}
+.hero-sub { font-size: 15px; color: var(--text2); font-weight: 300; margin-bottom: 18px; }
+.hero-pills {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+}
+.hero-pill {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 12px; color: var(--text2);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 100px; padding: 4px 12px;
+}
+.hero-pill span { color: var(--accent); }
+
+/* Faster badge top-right */
+.speed-badge {
+  position: absolute; top: 20px; right: 24px;
+  background: linear-gradient(135deg, var(--accent-dim), var(--blue-dim));
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 10px 14px; text-align: center;
+  font-size: 11px;
+}
+.speed-badge-num {
+  font-size: 20px; font-weight: 700; color: var(--accent);
+  font-family: var(--mono); line-height: 1;
+}
+.speed-badge-lbl { color: var(--text2); margin-top: 2px; }
+
+/* Dashboard grid */
+.dash-grid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 16px;
+  padding: 0 24px 24px;
+}
+.dash-left { display: flex; flex-direction: column; gap: 16px; }
+.dash-right { display: flex; flex-direction: column; gap: 16px; }
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  transition: border-color 0.2s;
+}
+.card:hover { border-color: var(--border2); }
+.card-title {
+  font-size: 13px; font-weight: 600;
+  margin-bottom: 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+.card-title-icon { font-size: 15px; }
+
+/* Drop Zone */
+#drop-zone {
+  border: 1.5px dashed var(--border2);
+  border-radius: var(--radius);
+  padding: 36px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+#drop-zone:hover, #drop-zone.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+.drop-icon-wrap {
+  width: 52px; height: 52px; margin: 0 auto 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  transition: all 0.2s;
+}
+#drop-zone:hover .drop-icon-wrap {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+}
+.drop-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.drop-sub { font-size: 12px; color: var(--text2); margin-bottom: 14px; }
+.drop-formats { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+.drop-btns { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+
+#file-input { display: none; }
+
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 18px;
+  background: var(--accent);
+  color: #0a1a12; font-weight: 600; font-size: 13px;
+  border: none; border-radius: 8px; cursor: pointer;
+  transition: all 0.15s; font-family: var(--sans);
+}
+.btn-primary:hover { background: #00ffb3; transform: translateY(-1px); box-shadow: 0 4px 20px var(--accent-glow); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.btn-outline {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 18px;
+  background: none;
+  border: 1px solid var(--border2);
+  color: var(--text2); font-size: 13px; font-weight: 500;
+  border-radius: 8px; cursor: pointer;
+  transition: all 0.15s; font-family: var(--sans);
+}
+.btn-outline:hover { border-color: var(--text2); color: var(--text); }
+
+/* File list */
+#file-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.file-item {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px;
+  animation: fadeUp 0.2s ease;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+.file-icon { font-size: 18px; flex-shrink: 0; }
+.file-info { flex: 1; min-width: 0; }
+.file-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-meta { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 2px; }
+.file-remove {
+  background: none; border: none; color: var(--text3); cursor: pointer;
+  font-size: 16px; padding: 3px 6px; border-radius: 5px; transition: all 0.15s;
+}
+.file-remove:hover { color: var(--red); background: var(--red-dim); }
+
+/* Settings row */
+.settings-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  margin-top: 4px;
+}
+.setting-group label {
+  display: block; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.5px; text-transform: uppercase;
+  color: var(--text3); margin-bottom: 6px;
+}
+.select-wrap { position: relative; }
+select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--text); font-family: var(--sans); font-size: 13px;
+  padding: 9px 32px 9px 12px;
+  outline: none; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  transition: border-color 0.2s;
+}
+select:focus { border-color: var(--accent); }
+select option { background: var(--surface2); }
+.select-arrow {
+  position: absolute; right: 10px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--text3); font-size: 11px; pointer-events: none;
+}
+.model-hint { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 5px; }
+
+/* Format toggles */
+.fmt-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.fmt-btn {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border2);
+  background: none;
+  color: var(--text3); font-family: var(--mono); font-size: 11px; font-weight: 500;
+  cursor: pointer; transition: all 0.15s;
+}
+.fmt-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+/* Transcribe button */
+.btn-transcribe {
+  width: 100%; padding: 13px;
+  background: linear-gradient(135deg, var(--accent), #00c8e0);
+  border: none; border-radius: 10px;
+  color: #071510; font-family: var(--sans); font-size: 15px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s;
+  margin-top: 16px;
+}
+.btn-transcribe:hover { transform: translateY(-1px); box-shadow: 0 6px 28px var(--accent-glow); }
+.btn-transcribe:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* Progress */
+#progress-card { display: none; }
+.prog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.prog-label { font-size: 13px; font-weight: 500; }
+.prog-pct { font-family: var(--mono); font-size: 22px; color: var(--accent); }
+.prog-track {
+  height: 5px; background: var(--surface2); border-radius: 100px; overflow: hidden;
+}
+.prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--blue));
+  border-radius: 100px; width: 0%;
+  transition: width 0.5s ease;
+}
+.prog-msg { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 8px; }
+.prog-eta { font-size: 11px; color: var(--text2); margin-top: 4px; }
+
+/* Feature pills row */
+.feature-pills {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+}
+.feature-pill {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 10px;
+  text-align: center;
+}
+.feat-icon { font-size: 20px; margin-bottom: 6px; }
+.feat-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.feat-desc { font-size: 10.5px; color: var(--text3); line-height: 1.4; }
+
+/* Right panel — Get Started */
+.steps { display: flex; flex-direction: column; gap: 10px; }
+.step {
+  display: flex; align-items: flex-start; gap: 10px;
+}
+.step-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent); color: #071510;
+  font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+.step-text { font-size: 13px; color: var(--text2); }
+
+/* Output formats card */
+.fmt-display { display: flex; gap: 8px; margin-top: 4px; }
+.fmt-tag {
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  border: 1px solid;
+}
+.fmt-txt   { color: var(--accent);  border-color: var(--accent);  background: var(--accent-dim); }
+.fmt-srt   { color: var(--blue);    border-color: var(--blue);    background: var(--blue-dim); }
+.fmt-vtt   { color: var(--purple);  border-color: var(--purple);  background: var(--purple-dim); }
+.fmt-json  { color: var(--gold);    border-color: var(--gold);    background: var(--gold-dim); }
+.fmt-note  { font-size: 11px; color: var(--text3); margin-top: 8px; }
+
+/* How it works */
+.how-steps { display: flex; flex-direction: column; gap: 12px; }
+.how-step { display: flex; align-items: flex-start; gap: 12px; }
+.how-step-icon {
+  width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 15px;
+}
+.icon-bg-1 { background: var(--accent-dim); border: 1px solid var(--accent); }
+.icon-bg-2 { background: var(--blue-dim);   border: 1px solid var(--blue); }
+.icon-bg-3 { background: var(--purple-dim); border: 1px solid var(--purple); }
+.icon-bg-4 { background: var(--gold-dim);   border: 1px solid var(--gold); }
+.how-step-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.how-step-desc  { font-size: 11.5px; color: var(--text2); line-height: 1.5; }
+
+/* ═══════════════════════════════════════════════
+   MODEL GUIDE PAGE
+═══════════════════════════════════════════════ */
+.page-header {
+  padding: 28px 28px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.page-title { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 4px; }
+.page-sub   { font-size: 13px; color: var(--text2); }
+
+.page-body { padding: 20px 28px; }
+
+/* Model table */
+.model-table {
+  width: 100%; border-collapse: collapse;
+  font-size: 13px;
+}
+.model-table th {
+  text-align: left; padding: 10px 14px;
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.5px; color: var(--text3);
+  border-bottom: 1px solid var(--border);
+}
+.model-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.model-table tr:last-child td { border-bottom: none; }
+.model-table tr:hover td { background: rgba(255,255,255,0.02); }
+.model-table tr.recommended td { background: var(--accent-dim); }
+.model-name { font-family: var(--mono); font-weight: 500; }
+.model-size { font-family: var(--mono); font-size: 12px; color: var(--text2); }
+.star-row { color: var(--gold); font-size: 12px; letter-spacing: -2px; }
+.lightning { color: var(--accent); font-size: 12px; letter-spacing: -1px; }
+.rec-badge {
+  display: inline-block;
+  padding: 2px 8px; border-radius: 100px;
+  background: var(--accent-dim); border: 1px solid var(--accent);
+  color: var(--accent); font-size: 10px; font-weight: 600;
+}
+.best-for { font-size: 12px; color: var(--text2); }
+
+/* ═══════════════════════════════════════════════
+   CLI GUIDE PAGE
+═══════════════════════════════════════════════ */
+.cli-blocks { display: flex; flex-direction: column; gap: 16px; }
+.cli-block { }
+.cli-block-title {
+  font-size: 12px; font-weight: 600; color: var(--text2);
+  margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;
+}
+.code-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  font-family: var(--mono); font-size: 12.5px;
+  line-height: 1.8;
+  position: relative;
+  overflow-x: auto;
+}
+.code-comment { color: var(--text3); }
+.code-cmd     { color: var(--accent); }
+.code-arg     { color: var(--blue); }
+.code-flag    { color: var(--purple); }
+.code-val     { color: var(--gold); }
+.copy-code {
+  position: absolute; top: 8px; right: 8px;
+  background: var(--surface2); border: 1px solid var(--border2);
+  color: var(--text3); font-size: 10px; padding: 3px 8px; border-radius: 5px;
+  cursor: pointer; transition: all 0.15s; font-family: var(--sans);
+}
+.copy-code:hover { color: var(--text); border-color: var(--text3); }
+
+/* OS tabs */
+.os-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+.os-tab {
+  padding: 5px 12px; border-radius: 6px;
+  border: 1px solid var(--border2);
+  background: none; color: var(--text3);
+  font-size: 12px; cursor: pointer;
+  transition: all 0.15s; font-family: var(--sans);
+}
+.os-tab.active { background: var(--surface2); color: var(--text); border-color: var(--border2); }
+
+/* ═══════════════════════════════════════════════
+   BATCH PAGE
+═══════════════════════════════════════════════ */
+.batch-info {
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px;
+}
+.info-tile {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.info-tile-icon { font-size: 18px; margin-bottom: 6px; }
+.info-tile-title { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+.info-tile-desc { font-size: 11px; color: var(--text2); line-height: 1.5; }
+
+/* ═══════════════════════════════════════════════
+   API REFERENCE PAGE
+═══════════════════════════════════════════════ */
+.api-table {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+}
+.api-table th {
+  text-align: left; padding: 10px 14px;
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.5px; color: var(--text3);
+  border-bottom: 1px solid var(--border);
+}
+.api-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.api-table tr:last-child td { border-bottom: none; }
+.method {
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  padding: 2px 8px; border-radius: 4px;
+}
+.method-post { background: var(--blue-dim); color: var(--blue); border: 1px solid var(--blue); }
+.method-get  { background: var(--accent-dim); color: var(--accent); border: 1px solid var(--accent); }
+.endpoint-path { font-family: var(--mono); font-size: 12px; color: var(--text); }
+.endpoint-desc { font-size: 12px; color: var(--text2); }
+
+/* ═══════════════════════════════════════════════
+   RESULTS / HISTORY
+═══════════════════════════════════════════════ */
+#results-section { display: none; }
+.results-summary {
+  display: flex; gap: 16px;
+  background: var(--accent-dim);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius); padding: 14px 18px;
+  margin-bottom: 16px;
+}
+.res-stat-val { font-family: var(--mono); font-size: 24px; color: var(--accent); line-height: 1; }
+.res-stat-lbl { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+.result-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; margin-bottom: 10px;
+  animation: fadeUp 0.25s ease;
+}
+.result-head {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; cursor: pointer;
+  transition: background 0.15s;
+}
+.result-head:hover { background: rgba(255,255,255,0.02); }
+.result-status { font-size: 16px; flex-shrink: 0; }
+.result-fname {
+  flex: 1; font-weight: 500; font-size: 13px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.result-meta {
+  font-family: var(--mono); font-size: 11px; color: var(--text3);
+  display: flex; gap: 14px; flex-shrink: 0;
+}
+.chevron { color: var(--text3); font-size: 11px; transition: transform 0.2s; }
+.result-card.open .chevron { transform: rotate(180deg); }
+.result-body { display: none; padding: 0 16px 14px; }
+.result-card.open .result-body { display: block; }
+.transcript-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px; padding: 14px;
+  font-family: var(--mono); font-size: 12px; line-height: 1.7;
+  max-height: 240px; overflow-y: auto;
+  white-space: pre-wrap; word-break: break-word;
+  color: var(--text2); margin-bottom: 12px;
+}
+.transcript-box::-webkit-scrollbar { width: 5px; }
+.transcript-box::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+.dl-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-dl {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 12px; border: 1px solid var(--border2);
+  background: none; border-radius: 7px;
+  color: var(--text2); font-family: var(--mono); font-size: 11px;
+  cursor: pointer; text-decoration: none; transition: all 0.15s;
+}
+.btn-dl:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-dim); }
+.btn-copy:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+/* ═══════════════════════════════════════════════
+   SETTINGS PAGE
+═══════════════════════════════════════════════ */
+.settings-sections { display: flex; flex-direction: column; gap: 20px; }
+.settings-section { }
+.settings-sec-title {
+  font-size: 12px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.5px; color: var(--text3); margin-bottom: 10px;
+}
+.settings-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.setting-item {
+  display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 16px;
+}
+.setting-item-label { font-size: 13px; font-weight: 500; }
+.setting-item-desc  { font-size: 11px; color: var(--text3); margin-top: 2px; }
+/* Toggle */
+.toggle {
+  width: 36px; height: 20px; background: var(--surface3);
+  border-radius: 100px; position: relative; cursor: pointer;
+  transition: background 0.2s; flex-shrink: 0; border: none;
+}
+.toggle.on { background: var(--accent); }
+.toggle::after {
+  content: ''; position: absolute;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: white; top: 3px; left: 3px;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+}
+.toggle.on::after { transform: translateX(16px); }
+
+/* ═══════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════ */
+#toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px; padding: 9px 18px;
+  font-size: 13px; color: var(--text);
+  opacity: 0; pointer-events: none; z-index: 999;
+  transition: opacity 0.25s; white-space: nowrap;
+}
+#toast.show { opacity: 1; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* Spinner */
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid var(--border2); border-top-color: var(--accent);
+  border-radius: 50%; animation: spin 0.7s linear infinite;
+  display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Supported formats section */
+.format-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+}
+.format-group-title {
+  font-size: 11px; font-weight: 600; color: var(--text3);
+  text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;
+}
+.format-list {
+  font-family: var(--mono); font-size: 12px; color: var(--text2);
+  line-height: 2;
+}
+
+/* GPU setup box */
+.gpu-box {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 14px;
+}
+.gpu-box-title { font-size: 12px; font-weight: 600; margin-bottom: 8px; color: var(--text2); }
+.gpu-cmd {
+  font-family: var(--mono); font-size: 11.5px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 6px; padding: 8px 12px; color: var(--accent);
+  word-break: break-all; line-height: 1.7;
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ SIDEBAR ═══════════════════════ -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon">🎙️</div>
+    <div class="sidebar-logo-name">TranscribeX</div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Main</div>
+    <div class="nav-item active" onclick="showPage('dashboard', this)">
+      <span class="nav-icon">🏠</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('batch', this)">
+      <span class="nav-icon">📂</span> Batch Transcription
+    </div>
+    <div class="nav-item" onclick="showPage('history', this)">
+      <span class="nav-icon">🕐</span> History
+    </div>
+    <div class="nav-item" onclick="showPage('settings', this)">
+      <span class="nav-icon">⚙️</span> Settings
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Tools</div>
+    <div class="nav-item" onclick="showPage('cli', this)">
+      <span class="nav-icon">💻</span> CLI Guide
+    </div>
+    <div class="nav-item" onclick="showPage('models', this)">
+      <span class="nav-icon">🧠</span> Model Guide
+    </div>
+    <div class="nav-item" onclick="showPage('api', this)">
+      <span class="nav-icon">🔌</span> API Reference
+    </div>
+    <div class="nav-item" onclick="showPage('formats', this)">
+      <span class="nav-icon">⚡</span> Supported Formats
+    </div>
+  </div>
+
+  <div class="status-box" style="margin-top: auto;">
+    <div class="status-title">
+      <span class="status-dot"></span> System Status
+    </div>
+    <div class="status-row">
+      <span>Model</span>
+      <span class="status-val" id="sb-model">distil-large-v3</span>
+    </div>
+    <div class="status-row">
+      <span>Device</span>
+      <span class="status-val" id="sb-device">Detecting…</span>
+    </div>
+    <div class="status-row">
+      <span>Version</span>
+      <span class="status-val">1.0.0</span>
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-footer-text">
+      ❤️ 100% Free &amp; Open Source<br>No API Keys · Offline · Forever
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════ MAIN ═══════════════════════ -->
+<main class="main">
+
+  <!-- ─── DASHBOARD ─── -->
+  <div id="page-dashboard" class="page active">
+
+    <!-- Hero -->
+    <div class="dashboard-hero" style="position:relative;">
+      <div class="speed-badge">
+        <div class="speed-badge-num">4×</div>
+        <div class="speed-badge-lbl">Faster<br>than OpenAI Whisper<br>with GPU acceleration</div>
+      </div>
+      <div class="hero-badge">🚀 faster-whisper · 4× faster</div>
+      <div class="hero-title">🎙️ TranscribeX</div>
+      <div class="hero-sub">Free Video to Text Transcription</div>
+      <div class="hero-pills">
+        <div class="hero-pill"><span>✓</span> 100% Free</div>
+        <div class="hero-pill"><span>✓</span> Open Source</div>
+        <div class="hero-pill"><span>✓</span> Offline</div>
+        <div class="hero-pill"><span>✓</span> No API Keys</div>
+        <div class="hero-pill"><span>✓</span> All English Accents</div>
+      </div>
+      <div style="font-size:12px;color:var(--text3);margin-top:10px;">
+        Powered by <strong style="color:var(--accent);">faster-whisper</strong> — a 4× faster reimplementation of OpenAI Whisper.<br>
+        Trained on 680,000 hours of audio, handles all English accents (British, American, Australian, Indian, Scottish, Irish, South African, and more!).
+      </div>
+    </div>
+
+    <!-- Feature strip -->
+    <div style="padding: 0 24px 16px;">
+      <div class="feature-pills">
+        <div class="feature-pill">
+          <div class="feat-icon">⚡</div>
+          <div class="feat-title">Batch Processing</div>
+          <div class="feat-desc">Process entire folders at once</div>
+        </div>
+        <div class="feature-pill">
+          <div class="feat-icon">🌍</div>
+          <div class="feat-title">All English Accents</div>
+          <div class="feat-desc">Trained on massive diverse data</div>
+        </div>
+        <div class="feature-pill">
+          <div class="feat-icon">🖥️</div>
+          <div class="feat-title">GPU Acceleration</div>
+          <div class="feat-desc">10–20× faster with NVIDIA GPU</div>
+        </div>
+        <div class="feature-pill">
+          <div class="feat-icon">🔒</div>
+          <div class="feat-title">100% Offline</div>
+          <div class="feat-desc">Your data never leaves your machine</div>
+        </div>
+        <div class="feature-pill">
+          <div class="feat-icon">🔑</div>
+          <div class="feat-title">No API Keys</div>
+          <div class="feat-desc">Completely free, forever</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main grid -->
+    <div class="dash-grid">
+
+      <!-- LEFT COLUMN -->
+      <div class="dash-left">
+
+        <!-- Upload card -->
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">📤</span> Upload &amp; Transcribe</div>
+
+          <div id="drop-zone" onclick="document.getElementById('file-input').click()">
+            <div class="drop-icon-wrap">☁️</div>
+            <div class="drop-title">Drag &amp; drop your video or audio files here</div>
+            <div class="drop-sub">or click to browse</div>
+            <div class="drop-formats">Supports: MP4, MKV, AVI, MOV, MP3, WAV, FLAC, M4A and more</div>
+            <div class="drop-btns" onclick="event.stopPropagation()">
+              <button class="btn-primary" onclick="document.getElementById('file-input').click()">📁 Choose Files</button>
+              <button class="btn-outline" onclick="toast('📂 Folder drop: drag a folder directly into the area above')">📂 Choose Folder</button>
+            </div>
+          </div>
+          <input type="file" id="file-input" multiple
+            accept=".mp4,.mkv,.avi,.mov,.webm,.flv,.m4v,.wmv,.3gp,.ts,.mp3,.wav,.flac,.m4a,.ogg,.aac">
+
+          <div id="file-list"></div>
+        </div>
+
+        <!-- Settings card -->
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">⚙️</span> Transcription Settings</div>
+          <div class="settings-row">
+            <div class="setting-group">
+              <label>Model</label>
+              <div class="select-wrap">
+                <select id="model-select" onchange="onModelChange()">
+                  <option value="distil-large-v3">distil-large-v3 ⭐ Best for English</option>
+                  <option value="large-v3">large-v3 (Maximum Accuracy)</option>
+                  <option value="medium">medium</option>
+                  <option value="small">small</option>
+                  <option value="base">base</option>
+                  <option value="tiny">tiny (Fastest)</option>
+                </select>
+                <span class="select-arrow">▾</span>
+              </div>
+              <div class="model-hint" id="model-hint">~1.5GB · Fast, Accurate, English-all-accents</div>
+            </div>
+            <div class="setting-group">
+              <label>Language</label>
+              <div class="select-wrap">
+                <select id="lang-select">
+                  <option value="en">English (all accents)</option>
+                  <option value="auto">Auto-detect</option>
+                </select>
+                <span class="select-arrow">▾</span>
+              </div>
+              <div class="model-hint">Diverse data trained (British, American, Australian, Indian, and more)</div>
+            </div>
+          </div>
+          <div style="margin-top:14px;">
+            <div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Output Formats</div>
+            <div class="fmt-row" id="fmt-row">
+              <button class="fmt-btn active" data-fmt="txt" onclick="toggleFmt(this)">TXT</button>
+              <button class="fmt-btn active" data-fmt="srt" onclick="toggleFmt(this)">SRT</button>
+              <button class="fmt-btn" data-fmt="vtt" onclick="toggleFmt(this)">VTT</button>
+              <button class="fmt-btn" data-fmt="json" onclick="toggleFmt(this)">JSON</button>
+            </div>
+            <div style="font-size:11px;color:var(--text3);margin-top:6px;">Timestamped Subtitles — SRT/VTT ready for YouTube, VLC, Premiere</div>
+          </div>
+
+          <button class="btn-transcribe" id="transcribe-btn" onclick="startTranscription()" disabled>
+            🚀 Start Transcription
+          </button>
+          <div style="text-align:center;font-size:11px;color:var(--text3);margin-top:6px;" id="gpu-hint">Auto-detects NVIDIA GPU for 10–20× speed</div>
+        </div>
+
+        <!-- Progress card -->
+        <div class="card" id="progress-card">
+          <div class="card-title">
+            <span class="card-title-icon"><span class="spinner"></span></span> Live Progress
+          </div>
+          <div class="prog-header">
+            <div class="prog-label" id="prog-label">Processing...</div>
+            <div class="prog-pct" id="prog-pct">0%</div>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" id="prog-fill"></div>
+          </div>
+          <div class="prog-msg" id="prog-msg">Initializing...</div>
+        </div>
+
+        <!-- Results -->
+        <div id="results-section">
+          <div class="card">
+            <div class="card-title"><span class="card-title-icon">✅</span> Results</div>
+            <div id="summary-bar" class="results-summary" style="display:none;"></div>
+            <div id="results-list"></div>
+            <button class="btn-outline" onclick="resetAll()" style="margin-top:10px;width:100%;justify-content:center;">↩ Transcribe More Files</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="dash-right">
+
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">🚀</span> Get Started</div>
+          <div class="steps">
+            <div class="step"><div class="step-num">1</div><div class="step-text">Upload your video or audio files</div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-text">Choose a model (recommended: distil-large-v3)</div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-text">Select output formats</div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-text">Click Transcribe and get results!</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">📄</span> Output Formats</div>
+          <div class="fmt-display">
+            <span class="fmt-tag fmt-txt">TXT</span>
+            <span class="fmt-tag fmt-srt">SRT</span>
+            <span class="fmt-tag fmt-vtt">VTT</span>
+            <span class="fmt-tag fmt-json">JSON</span>
+          </div>
+          <div class="fmt-note">Perfect for subtitles, captions, and more</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">📋</span> How It Works</div>
+          <div class="how-steps">
+            <div class="how-step">
+              <div class="how-step-icon icon-bg-1">☁️</div>
+              <div>
+                <div class="how-step-title">Upload Files</div>
+                <div class="how-step-desc">Drag &amp; drop video/audio files or entire folders</div>
+              </div>
+            </div>
+            <div class="how-step">
+              <div class="how-step-icon icon-bg-2">🧠</div>
+              <div>
+                <div class="how-step-title">AI Transcription</div>
+                <div class="how-step-desc">faster-whisper AI processes with high accuracy</div>
+              </div>
+            </div>
+            <div class="how-step">
+              <div class="how-step-icon icon-bg-3">⬇️</div>
+              <div>
+                <div class="how-step-title">Download Results</div>
+                <div class="how-step-desc">Get TXT, SRT, VTT, JSON files with timestamps</div>
+              </div>
+            </div>
+            <div class="how-step">
+              <div class="how-step-icon icon-bg-4">🚀</div>
+              <div>
+                <div class="how-step-title">Use Anywhere</div>
+                <div class="how-step-desc">Perfect for YouTube, editing, note-taking, and more</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">🖥️</span> Choose Model</div>
+          <table class="model-table" style="width:100%;">
+            <thead>
+              <tr>
+                <th>Model</th><th>Size</th><th>Accuracy</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="model-name">tiny</span></td><td class="model-size">75MB</td><td><span class="star-row">★★☆☆☆</span></td></tr>
+              <tr><td><span class="model-name">base</span></td><td class="model-size">145MB</td><td><span class="star-row">★★★☆☆</span></td></tr>
+              <tr><td><span class="model-name">small</span></td><td class="model-size">465MB</td><td><span class="star-row">★★★★☆</span></td></tr>
+              <tr><td><span class="model-name">medium</span></td><td class="model-size">1.5GB</td><td><span class="star-row">★★★★☆</span></td></tr>
+              <tr class="recommended">
+                <td><span class="model-name">distil-large-v3</span> <span style="color:var(--gold);font-size:13px;">★</span></td>
+                <td class="model-size">1.5GB</td>
+                <td><span class="star-row" style="color:var(--accent);">★★★★★</span></td>
+              </tr>
+              <tr><td><span class="model-name">large-v3</span></td><td class="model-size">3GB</td><td><span class="star-row">★★★★★</span></td></tr>
+            </tbody>
+          </table>
+          <div style="font-size:11px;color:var(--text3);margin-top:10px;">Recommendation: distil-large-v3 — best balance of speed and accuracy for English.</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── BATCH PAGE ─── -->
+  <div id="page-batch" class="page">
+    <div class="page-header">
+      <div class="page-title">📂 Batch Transcription</div>
+      <div class="page-sub">Process entire folders or multiple files at once</div>
+    </div>
+    <div class="page-body">
+      <div class="batch-info">
+        <div class="info-tile">
+          <div class="info-tile-icon">📁</div>
+          <div class="info-tile-title">Drop Entire Folders</div>
+          <div class="info-tile-desc">Drag a whole folder into the upload zone — all supported files are queued automatically.</div>
+        </div>
+        <div class="info-tile">
+          <div class="info-tile-icon">⚡</div>
+          <div class="info-tile-title">Sequential Processing</div>
+          <div class="info-tile-desc">Files are processed one by one with live progress. Each file gets its own output files.</div>
+        </div>
+        <div class="info-tile">
+          <div class="info-tile-icon">📤</div>
+          <div class="info-tile-title">Organised Output</div>
+          <div class="info-tile-desc">All transcriptions saved to <code style="font-family:var(--mono);font-size:11px;color:var(--accent);">./transcriptions/</code> — one file per video.</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="card-title-icon">💻</span> CLI Batch Commands</div>
+        <div class="cli-blocks">
+          <div class="cli-block">
+            <div class="cli-block-title">Batch — multiple files</div>
+            <div class="code-block">
+              <button class="copy-code" onclick="copyCode(this)">Copy</button>
+              <span class="code-cmd">python</span> <span class="code-arg">transcribe_engine.py</span> <span class="code-val">video1.mp4 video2.mkv audio.m4a</span> <span class="code-flag">--batch</span> <span class="code-flag">--output-dir</span> <span class="code-val">./out</span>
+            </div>
+          </div>
+          <div class="cli-block">
+            <div class="cli-block-title">Batch — with custom model + formats</div>
+            <div class="code-block">
+              <button class="copy-code" onclick="copyCode(this)">Copy</button>
+              <span class="code-cmd">python</span> <span class="code-arg">transcribe_engine.py</span> <span class="code-val">*.mp4</span> <span class="code-flag">--batch</span> <span class="code-flag">--model</span> <span class="code-val">large-v3</span> <span class="code-flag">--formats</span> <span class="code-val">txt srt vtt json</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── HISTORY PAGE ─── -->
+  <div id="page-history" class="page">
+    <div class="page-header">
+      <div class="page-title">🕐 History</div>
+      <div class="page-sub">Your transcription results appear here after processing</div>
+    </div>
+    <div class="page-body">
+      <div id="history-results">
+        <div style="text-align:center;padding:60px 20px;color:var(--text3);">
+          <div style="font-size:40px;margin-bottom:12px;">📭</div>
+          <div style="font-size:15px;font-weight:600;color:var(--text2);margin-bottom:6px;">No transcriptions yet</div>
+          <div style="font-size:13px;">Upload and transcribe a video from the Dashboard to see results here.</div>
+          <button class="btn-primary" style="margin-top:18px;" onclick="showPage('dashboard', document.querySelector('.nav-item'))">Go to Dashboard</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── MODEL GUIDE PAGE ─── -->
+  <div id="page-models" class="page">
+    <div class="page-header">
+      <div class="page-title">🧠 Model Guide</div>
+      <div class="page-sub">Choose the right Whisper model for your use case</div>
+    </div>
+    <div class="page-body">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title"><span class="card-title-icon">📊</span> Model Comparison</div>
+        <table class="model-table">
+          <thead>
+            <tr>
+              <th>Model</th><th>Size</th><th>Speed</th><th>Accuracy</th><th>Best For</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="model-name">tiny</span></td>
+              <td class="model-size">75MB</td>
+              <td><span class="lightning">⚡⚡⚡⚡</span></td>
+              <td><span class="star-row">★★☆☆☆</span></td>
+              <td class="best-for">Quick drafts, low-resource devices</td>
+            </tr>
+            <tr>
+              <td><span class="model-name">base</span></td>
+              <td class="model-size">145MB</td>
+              <td><span class="lightning">⚡⚡⚡</span></td>
+              <td><span class="star-row">★★★☆☆</span></td>
+              <td class="best-for">General use, fast turnaround</td>
+            </tr>
+            <tr>
+              <td><span class="model-name">small</span></td>
+              <td class="model-size">465MB</td>
+              <td><span class="lightning">⚡⚡</span></td>
+              <td><span class="star-row">★★★★☆</span></td>
+              <td class="best-for">Good accent handling</td>
+            </tr>
+            <tr>
+              <td><span class="model-name">medium</span></td>
+              <td class="model-size">1.5GB</td>
+              <td><span class="lightning">⚡</span></td>
+              <td><span class="star-row">★★★★☆</span></td>
+              <td class="best-for">High accuracy, rare accents</td>
+            </tr>
+            <tr class="recommended">
+              <td>
+                <span class="model-name">distil-large-v3</span>
+                <span style="color:var(--gold);margin-left:4px;">★</span>
+                <span class="rec-badge" style="margin-left:6px;">Recommended</span>
+              </td>
+              <td class="model-size" style="color:var(--accent);">1.5GB</td>
+              <td><span class="lightning">⚡⚡</span></td>
+              <td><span class="star-row" style="color:var(--accent);">★★★★★</span></td>
+              <td class="best-for" style="color:var(--accent);font-weight:600;">Best for English</td>
+            </tr>
+            <tr>
+              <td><span class="model-name">large-v3</span></td>
+              <td class="model-size">3GB</td>
+              <td><span style="color:var(--text3);font-size:12px;">—</span></td>
+              <td><span class="star-row">★★★★★</span></td>
+              <td class="best-for">Maximum accuracy, any language</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="font-size:12px;color:var(--text3);margin-top:14px;padding:10px 14px;background:var(--surface2);border-radius:8px;border:1px solid var(--border);">
+          💡 <strong style="color:var(--text2);">Recommendation:</strong> <span style="color:var(--accent);font-family:var(--mono);">distil-large-v3</span> — best balance of speed and accuracy for English. Downloads once (~1.5GB), cached for reuse.
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="card-title-icon">🖥️</span> GPU Setup (Optional — 10–20× Speedup)</div>
+        <div class="gpu-box">
+          <div class="gpu-box-title">CUDA 12 (Recommended)</div>
+          <div class="gpu-cmd">pip install nvidia-cublas-cu12 nvidia-cudnn-cu12</div>
+        </div>
+        <div style="font-size:12px;color:var(--text3);margin-top:10px;">
+          TranscribeX auto-detects your NVIDIA GPU. If detected, you'll see <span style="color:var(--accent);font-family:var(--mono);">GPU (NVIDIA)</span> in the sidebar status panel. Windows users: install the CUDA Toolkit from nvidia.com.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── CLI GUIDE PAGE ─── -->
+  <div id="page-cli" class="page">
+    <div class="page-header">
+      <div class="page-title">💻 CLI Usage</div>
+      <div class="page-sub">Use TranscribeX directly from the terminal for scripting and automation</div>
+    </div>
+    <div class="page-body">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title"><span class="card-title-icon">⚡</span> Quick Start</div>
+        <div class="os-tabs">
+          <button class="os-tab active" onclick="showOs('win',this)">Windows</button>
+          <button class="os-tab" onclick="showOs('mac',this)">Mac/Linux</button>
+          <button class="os-tab" onclick="showOs('manual',this)">Manual</button>
+        </div>
+        <div id="os-win">
+          <div style="font-size:12px;color:var(--text2);margin-bottom:8px;">Double-click:</div>
+          <div class="code-block"><button class="copy-code" onclick="copyCode(this)">Copy</button><span class="code-val">`start_windows.bat`</span></div>
+        </div>
+        <div id="os-mac" style="display:none;">
+          <div style="font-size:12px;color:var(--text2);margin-bottom:8px;">Mac/Linux:</div>
+          <div class="code-block"><button class="copy-code" onclick="copyCode(this)">Copy</button><span class="code-cmd">chmod +x</span> <span class="code-val">start_mac_linux.sh</span> <span class="code-cmd">&amp;&amp; ./start_mac_linux.sh</span></div>
+        </div>
+        <div id="os-manual" style="display:none;">
+          <div class="code-block">
+            <button class="copy-code" onclick="copyCode(this)">Copy</button>
+            <span class="code-comment"># Install dependencies</span><br>
+            <span class="code-cmd">pip install</span> <span class="code-flag">-r</span> <span class="code-val">requirements.txt</span><br><br>
+            <span class="code-comment"># Start web server</span><br>
+            <span class="code-cmd">python</span> <span class="code-arg">server.py</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="card-title-icon">💻</span> CLI Command Examples</div>
+        <div class="cli-blocks">
+          <div class="cli-block">
+            <div class="cli-block-title">Single file (default: TXT + SRT output)</div>
+            <div class="code-block">
+              <button class="copy-code" onclick="copyCode(this)">Copy</button>
+              <span class="code-cmd">python</span> <span class="code-arg">transcribe_engine.py</span> <span class="code-val">video.mp4</span>
+            </div>
+          </div>
+          <div class="cli-block">
+            <div class="cli-block-title">All output formats</div>
+            <div class="code-block">
+              <button class="copy-code" onclick="copyCode(this)">Copy</button>
+              <span class="code-cmd">python</span> <span class="code-arg">transcribe_engine.py</span> <span class="code-val">video.mp4</span> <span class="code-flag">--formats</span> <span class="code-val">txt srt vtt json</span>
+            </div>
+          </div>
+          <div class="cli-block">
+            <div class="cli-block-title">Batch multiple files</div>
+            <div class="code-block">
+              <button class="copy-code" onclick="copyCode(this)">Copy</button>
+              <span class="code-cmd">python</span> <span class="code-arg">transcribe_engine.py</span> <span class="code-val">video1.mp4 video2.mkv</span> <span class="code-flag">--batch</span> <span class="code-flag">--output-dir</span> <span class="code-val">./out</span>
+            </div>
+          </div>
+          <div class="cli-block">
+            <div class="cli-block-title">Choose model + language auto-detect</div>
+            <div class="code-block">
+              <button class="copy-code" onclick="copyCode(this)">Copy</button>
+              <span class="code-cmd">python</span> <span class="code-arg">transcribe_engine.py</span> <span class="code-val">video.mp4</span> <span class="code-flag">--model</span> <span class="code-val">large-v3</span> <span class="code-flag">--language</span> <span class="code-val">auto</span>
+            </div>
+          </div>
+          <div class="cli-block">
+            <div class="cli-block-title">List available models</div>
+            <div class="code-block">
+              <button class="copy-code" onclick="copyCode(this)">Copy</button>
+              <span class="code-cmd">python</span> <span class="code-arg">transcribe_engine.py</span> <span class="code-flag">--list-models</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── API REFERENCE PAGE ─── -->
+  <div id="page-api" class="page">
+    <div class="page-header">
+      <div class="page-title">🔌 REST API Reference</div>
+      <div class="page-sub">Integrate TranscribeX into your own applications</div>
+    </div>
+    <div class="page-body">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title"><span class="card-title-icon">📋</span> Endpoints</div>
+        <table class="api-table">
+          <thead>
+            <tr><th>Method</th><th>Endpoint</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="method method-post">POST</span></td>
+              <td><span class="endpoint-path">/api/upload</span></td>
+              <td class="endpoint-desc">Upload files (multipart/form-data) → returns file IDs</td>
+            </tr>
+            <tr>
+              <td><span class="method method-post">POST</span></td>
+              <td><span class="endpoint-path">/api/transcribe</span></td>
+              <td class="endpoint-desc">Start transcription job → returns job_id</td>
+            </tr>
+            <tr>
+              <td><span class="method method-get">GET</span></td>
+              <td><span class="endpoint-path">/api/job/{id}</span></td>
+              <td class="endpoint-desc">Poll job progress, status &amp; results</td>
+            </tr>
+            <tr>
+              <td><span class="method method-get">GET</span></td>
+              <td><span class="endpoint-path">/api/download/{file}</span></td>
+              <td class="endpoint-desc">Download an output file by filename</td>
+            </tr>
+            <tr>
+              <td><span class="method method-get">GET</span></td>
+              <td><span class="endpoint-path">/api/models</span></td>
+              <td class="endpoint-desc">List available Whisper models</td>
+            </tr>
+            <tr>
+              <td><span class="method method-get">GET</span></td>
+              <td><span class="endpoint-path">/api/preview/{id}/{n}</span></td>
+              <td class="endpoint-desc">Get plain-text preview of result N in job</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="card-title-icon">🔧</span> Example — Start a Job</div>
+        <div class="code-block">
+          <button class="copy-code" onclick="copyCode(this)">Copy</button>
+          <span class="code-comment">// 1. Upload file</span><br>
+          <span class="code-cmd">const</span> <span class="code-arg">form</span> = <span class="code-cmd">new</span> FormData();<br>
+          form.append(<span class="code-val">'files'</span>, fileObject);<br>
+          <span class="code-cmd">const</span> <span class="code-arg">up</span> = <span class="code-cmd">await</span> fetch(<span class="code-val">'/api/upload'</span>, { method: <span class="code-val">'POST'</span>, body: form });<br>
+          <span class="code-cmd">const</span> { files } = <span class="code-cmd">await</span> up.json();<br><br>
+          <span class="code-comment">// 2. Start transcription</span><br>
+          <span class="code-cmd">const</span> <span class="code-arg">job</span> = <span class="code-cmd">await</span> fetch(<span class="code-val">'/api/transcribe'</span>, {<br>
+          &nbsp;&nbsp;method: <span class="code-val">'POST'</span>,<br>
+          &nbsp;&nbsp;headers: { <span class="code-val">'Content-Type'</span>: <span class="code-val">'application/json'</span> },<br>
+          &nbsp;&nbsp;body: JSON.stringify({ file_ids: files.map(f => f.saved_as), formats: [<span class="code-val">'txt'</span>,<span class="code-val">'srt'</span>], model: <span class="code-val">'distil-large-v3'</span> })<br>
+          });<br>
+          <span class="code-cmd">const</span> { job_id } = <span class="code-cmd">await</span> job.json();<br><br>
+          <span class="code-comment">// 3. Poll until done</span><br>
+          <span class="code-cmd">const</span> <span class="code-arg">status</span> = <span class="code-cmd">await</span> fetch(<span class="code-val">`/api/job/${job_id}`</span>);
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── SUPPORTED FORMATS PAGE ─── -->
+  <div id="page-formats" class="page">
+    <div class="page-header">
+      <div class="page-title">⚡ Supported Formats</div>
+      <div class="page-sub">All video and audio formats supported by TranscribeX</div>
+    </div>
+    <div class="page-body">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title"><span class="card-title-icon">📂</span> File Formats</div>
+        <div class="format-grid">
+          <div>
+            <div class="format-group-title">🎬 Video</div>
+            <div class="format-list">MP4 · MKV · AVI · MOV<br>WEBM · FLV · M4V · WMV<br>3GP · TS · MTS · M2TS</div>
+          </div>
+          <div>
+            <div class="format-group-title">🎵 Audio</div>
+            <div class="format-list">MP3 · WAV · FLAC · M4A<br>OGG · WMA · AAC</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="card-title-icon">🖥️</span> GPU Setup</div>
+        <div class="gpu-box" style="margin-bottom:10px;">
+          <div class="gpu-box-title">Straia — CUDA 12 (Recommended)</div>
+          <div class="gpu-cmd">pip install nvidia-cublas-cu12 nvidia-cudnn-cu12</div>
+        </div>
+        <div class="gpu-box">
+          <div class="gpu-box-title">Linux — set library path after install</div>
+          <div class="gpu-cmd">export LD_LIBRARY_PATH=$(python3 -c 'import nvidia.cublas.lib, nvidia.cudnn.lib, os; print(os.path.dirname(nvidia.cublas.lib.__file__) + ":" + os.path.dirname(nvidia.cudnn.lib.__file__))')</div>
+        </div>
+        <div style="font-size:12px;color:var(--text3);margin-top:10px;">Windows users: install the <a href="https://developer.nvidia.com/cuda-downloads" target="_blank" style="color:var(--blue);">CUDA Toolkit from nvidia.com</a> — TranscribeX auto-detects your GPU.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── SETTINGS PAGE ─── -->
+  <div id="page-settings" class="page">
+    <div class="page-header">
+      <div class="page-title">⚙️ Settings</div>
+      <div class="page-sub">Configure TranscribeX defaults</div>
+    </div>
+    <div class="page-body">
+      <div class="settings-sections">
+        <div class="settings-section">
+          <div class="settings-sec-title">Transcription</div>
+          <div class="settings-grid2">
+            <div class="setting-item">
+              <div>
+                <div class="setting-item-label">VAD Filter</div>
+                <div class="setting-item-desc">Skip silent segments to improve accuracy</div>
+              </div>
+              <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+            </div>
+            <div class="setting-item">
+              <div>
+                <div class="setting-item-label">Auto GPU Detection</div>
+                <div class="setting-item-desc">Use NVIDIA GPU if available</div>
+              </div>
+              <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+            </div>
+            <div class="setting-item">
+              <div>
+                <div class="setting-item-label">Auto-open Results</div>
+                <div class="setting-item-desc">Expand first result after completion</div>
+              </div>
+              <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+            </div>
+            <div class="setting-item">
+              <div>
+                <div class="setting-item-label">Delete Uploads After</div>
+                <div class="setting-item-desc">Auto-clean temp upload files</div>
+              </div>
+              <button class="toggle" onclick="this.classList.toggle('on')"></button>
+            </div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-sec-title">Default Model</div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="select-wrap" style="max-width:300px;">
+              <select onchange="document.getElementById('sb-model').textContent=this.value;document.getElementById('model-select').value=this.value;">
+                <option value="distil-large-v3" selected>distil-large-v3 ⭐</option>
+                <option value="large-v3">large-v3</option>
+                <option value="medium">medium</option>
+                <option value="small">small</option>
+                <option value="base">base</option>
+                <option value="tiny">tiny</option>
+              </select>
+              <span class="select-arrow">▾</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div style="text-align:center;padding:16px 24px;border-top:1px solid var(--border);font-size:11px;color:var(--text3);display:flex;justify-content:space-between;align-items:center;">
+    <div>Built with ❤️ by the open-source community</div>
+    <div style="display:flex;gap:16px;">
+      <a href="https://github.com/SYSTRAN/faster-whisper" target="_blank" style="color:var(--text3);text-decoration:none;">🐙 GitHub</a>
+      <a href="https://github.com/SYSTRAN/faster-whisper" target="_blank" style="color:var(--text3);text-decoration:none;">⚡ faster-whisper</a>
+      <a href="https://github.com/openai/whisper" target="_blank" style="color:var(--text3);text-decoration:none;">🧠 OpenAI Whisper</a>
+    </div>
+    <div>MIT License · 100% Free · Forever</div>
+  </div>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+const S = {
+  files: [],
+  jobId: null,
+  pollTimer: null,
+  history: [],
+  modelHints: {
+    'tiny':            '~75MB  · Fastest · Good for clear audio',
+    'base':            '~145MB · Fast    · Good for most uses',
+    'small':           '~465MB · Medium  · Great accent handling',
+    'medium':          '~1.5GB · Slower  · Excellent accuracy',
+    'large-v3':        '~3GB   · Slowest · Best accuracy & all accents',
+    'distil-large-v3': '~1.5GB · Fast + Accurate · English-all-accents ⭐',
+  }
+};
+
+// ══════════════════════════════════════════════
+// NAV
+// ══════════════════════════════════════════════
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+}
+
+// ══════════════════════════════════════════════
+// OS TABS (CLI page)
+// ══════════════════════════════════════════════
+function showOs(id, btn) {
+  ['win','mac','manual'].forEach(k => {
+    document.getElementById('os-' + k).style.display = k === id ? '' : 'none';
+  });
+  document.querySelectorAll('.os-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ══════════════════════════════════════════════
+// FILE HANDLING
+// ══════════════════════════════════════════════
+const SUPPORTED = ['.mp4','.mkv','.avi','.mov','.webm','.flv','.m4v','.wmv','.3gp','.ts','.mp3','.wav','.flac','.m4a','.ogg','.aac'];
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('file-input').addEventListener('change', e => {
+    handleFiles([...e.target.files]); e.target.value = '';
+  });
+  setupDnD();
+  detectDevice();
+  onModelChange();
+});
+
+function setupDnD() {
+  const dz = document.getElementById('drop-zone');
+  ['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag-over'); }));
+  ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag-over'); }));
+  dz.addEventListener('drop', e => handleFiles([...e.dataTransfer.files]));
+}
+
+async function handleFiles(raw) {
+  const valid = raw.filter(f => SUPPORTED.includes('.' + f.name.split('.').pop().toLowerCase()));
+  if (valid.length < raw.length) toast(`⚠️ ${raw.length - valid.length} unsupported file(s) skipped`);
+  if (!valid.length) return;
+
+  toast(`Uploading ${valid.length} file(s)...`);
+  const fd = new FormData();
+  valid.forEach(f => fd.append('files', f));
+
+  try {
+    const r = await fetch('/api/upload', { method: 'POST', body: fd });
+    const d = await r.json();
+    if (d.error) { toast('❌ ' + d.error); return; }
+    S.files.push(...d.files);
+    renderFiles();
+    updateBtn();
+    toast(`✅ ${d.files.length} file(s) ready`);
+  } catch(e) {
+    toast('❌ Upload failed: ' + e.message);
+  }
+}
+
+function renderFiles() {
+  const list = document.getElementById('file-list');
+  list.innerHTML = '';
+  S.files.forEach((f, i) => {
+    const ext = f.filename.split('.').pop().toUpperCase();
+    const icon = ['MP4','MKV','AVI','MOV','WEBM','FLV'].includes(ext) ? '🎬' : '🎵';
+    const el = document.createElement('div');
+    el.className = 'file-item';
+    el.innerHTML = `
+      <span class="file-icon">${icon}</span>
+      <div class="file-info">
+        <div class="file-name" title="${f.filename}">${f.filename}</div>
+        <div class="file-meta">${ext} · ${f.size_mb} MB</div>
+      </div>
+      <button class="file-remove" onclick="removeFile(${i})">✕</button>`;
+    list.appendChild(el);
+  });
+}
+
+function removeFile(i) {
+  S.files.splice(i, 1); renderFiles(); updateBtn();
+}
+
+function updateBtn() {
+  const btn = document.getElementById('transcribe-btn');
+  const n = S.files.length;
+  btn.disabled = n === 0;
+  btn.textContent = n === 0 ? '🚀 Start Transcription'
+    : n === 1 ? '🚀 Transcribe 1 File'
+    : `🚀 Batch Transcribe ${n} Files`;
+}
+
+// ══════════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════════
+function onModelChange() {
+  const v = document.getElementById('model-select').value;
+  document.getElementById('model-hint').textContent = S.modelHints[v] || '';
+  document.getElementById('sb-model').textContent = v;
+}
+
+function toggleFmt(btn) {
+  btn.classList.toggle('active');
+  if (!document.querySelectorAll('.fmt-btn.active').length) btn.classList.add('active');
+}
+
+function getFormats() {
+  return [...document.querySelectorAll('.fmt-btn.active')].map(b => b.dataset.fmt);
+}
+
+// ══════════════════════════════════════════════
+// TRANSCRIPTION
+// ══════════════════════════════════════════════
+async function startTranscription() {
+  if (!S.files.length) return;
+  const model    = document.getElementById('model-select').value;
+  const language = document.getElementById('lang-select').value;
+  const formats  = getFormats();
+  if (!formats.length) { toast('Select at least one output format'); return; }
+
+  document.getElementById('transcribe-btn').disabled = true;
+  document.getElementById('progress-card').style.display = 'block';
+  document.getElementById('results-section').style.display = 'none';
+  setProgress(0, 'Starting...', 'Sending to engine...');
+
+  try {
+    const r = await fetch('/api/transcribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ file_ids: S.files.map(f => f.saved_as), formats, model, language })
+    });
+    const d = await r.json();
+    if (d.error) { toast('❌ ' + d.error); return; }
+    S.jobId = d.job_id;
+    if (S.pollTimer) clearInterval(S.pollTimer);
+    S.pollTimer = setInterval(pollJob, 1000);
+  } catch(e) {
+    toast('❌ ' + e.message);
+    document.getElementById('transcribe-btn').disabled = false;
+  }
+}
+
+async function pollJob() {
+  try {
+    const r = await fetch('/api/job/' + S.jobId);
+    const job = await r.json();
+    setProgress(job.progress, job.status, job.message);
+
+    if (job.status === 'done') {
+      clearInterval(S.pollTimer);
+      document.getElementById('progress-card').style.display = 'none';
+      renderResults(job);
+      S.history.unshift(job);
+      renderHistory();
+    } else if (job.status === 'error') {
+      clearInterval(S.pollTimer);
+      toast('❌ ' + job.message);
+      document.getElementById('transcribe-btn').disabled = false;
+    }
+  } catch(e) {}
+}
+
+function setProgress(pct, label, msg) {
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-label').textContent = label;
+  document.getElementById('prog-msg').textContent = msg || '';
+  document.getElementById('prog-fill').style.width = pct + '%';
+}
+
+// ══════════════════════════════════════════════
+// RESULTS
+// ══════════════════════════════════════════════
+async function renderResults(job) {
+  document.getElementById('results-section').style.display = 'block';
+  const list = document.getElementById('results-list');
+  list.innerHTML = '';
+
+  const ok = (job.results||[]).filter(r => r.status==='success');
+  const totalDur = ok.reduce((s,r)=>s+(r.duration_s||0),0);
+  const avgSpeed = ok.length ? (ok.reduce((s,r)=>s+(r.speed_x||0),0)/ok.length).toFixed(1) : 0;
+
+  const sb = document.getElementById('summary-bar');
+  sb.style.display = ok.length ? 'flex' : 'none';
+  if (ok.length) sb.innerHTML = `
+    <div class="summary-stat"><div class="res-stat-val">${ok.length}</div><div class="res-stat-lbl">Files done</div></div>
+    <div class="summary-stat"><div class="res-stat-val">${fmtDur(totalDur)}</div><div class="res-stat-lbl">Audio processed</div></div>
+    <div class="summary-stat"><div class="res-stat-val">${avgSpeed}×</div><div class="res-stat-lbl">Avg speed</div></div>
+  `;
+
+  for (let i=0; i<(job.results||[]).length; i++) {
+    const r = job.results[i];
+    const fname = (r.input||'').split(/[\\/]/).pop() || 'Unknown';
+    const card = document.createElement('div');
+    card.className = 'result-card';
+
+    if (r.status === 'success') {
+      const dlBtns = Object.entries(r.downloads||{}).map(([fmt,url])=>
+        `<a class="btn-dl" href="${url}" download>⬇ ${fmt.toUpperCase()}</a>`
+      ).join('');
+      card.innerHTML = `
+        <div class="result-head" onclick="toggleRC(this.parentElement, ${i}, '${job.id}')">
+          <span class="result-status">✅</span>
+          <span class="result-fname" title="${r.input}">${fname}</span>
+          <div class="result-meta">
+            <span>⏱ ${r.duration_s}s</span>
+            <span>⚡ ${r.speed_x}×</span>
+          </div>
+          <span class="chevron">▾</span>
+        </div>
+        <div class="result-body">
+          <div class="transcript-box" id="preview-${i}">Loading preview...</div>
+          <div class="dl-row">
+            ${dlBtns}
+            <button class="btn-dl btn-copy" onclick="copyPrev(${i})">📋 Copy Text</button>
+          </div>
+        </div>`;
+      // Auto-open first
+      if (i === 0) {
+        card.classList.add('open');
+        loadPreview(job.id, i, i);
+      }
+    } else {
+      card.innerHTML = `
+        <div class="result-head">
+          <span class="result-status">❌</span>
+          <span class="result-fname">${fname}</span>
+        </div>
+        <div style="padding:10px 16px;font-size:12px;color:var(--red);font-family:var(--mono);">${r.error||'Unknown error'}</div>`;
+    }
+    list.appendChild(card);
+  }
+}
+
+function toggleRC(card, idx, jobId) {
+  card.classList.toggle('open');
+  if (card.classList.contains('open')) loadPreview(jobId, idx, idx);
+}
+
+async function loadPreview(jobId, ri, ei) {
+  const el = document.getElementById('preview-' + ei);
+  if (!el || el.dataset.loaded) return;
+  try {
+    const r = await fetch(`/api/preview/${jobId}/${ri}`);
+    const d = await r.json();
+    el.textContent = d.text || '(empty)';
+    el.dataset.loaded = '1';
+  } catch { el.textContent = '(preview unavailable)'; }
+}
+
+function copyPrev(i) {
+  const el = document.getElementById('preview-' + i);
+  if (!el) return;
+  navigator.clipboard.writeText(el.textContent).then(()=>toast('📋 Copied!')).catch(()=>toast('❌ Copy failed'));
+}
+
+function renderHistory() {
+  const c = document.getElementById('history-results');
+  if (!S.history.length) return;
+  c.innerHTML = '';
+  S.history.forEach((job, ji) => {
+    const ok = (job.results||[]).filter(r=>r.status==='success');
+    const div = document.createElement('div');
+    div.className = 'card'; div.style.marginBottom = '12px';
+    div.innerHTML = `<div class="card-title"><span class="card-title-icon">✅</span> Job ${ji+1} — ${ok.length} file(s)</div>
+      ${ok.map(r=>`<div style="font-size:12px;color:var(--text2);font-family:var(--mono);padding:4px 0;">${(r.input||'').split(/[\\/]/).pop()} · ${r.duration_s}s · ${r.speed_x}×</div>`).join('')}`;
+    c.appendChild(div);
+  });
+}
+
+function resetAll() {
+  S.files = []; S.jobId = null;
+  if (S.pollTimer) clearInterval(S.pollTimer);
+  renderFiles(); updateBtn();
+  document.getElementById('progress-card').style.display = 'none';
+  document.getElementById('results-section').style.display = 'none';
+  document.getElementById('results-list').innerHTML = '';
+  document.getElementById('summary-bar').style.display = 'none';
+  setProgress(0, 'Processing...', '');
+}
+
+// ══════════════════════════════════════════════
+// COPY CODE BLOCKS
+// ══════════════════════════════════════════════
+function copyCode(btn) {
+  const block = btn.parentElement;
+  const text = block.innerText.replace('Copy\n','').trim();
+  navigator.clipboard.writeText(text).then(()=>{
+    btn.textContent = 'Copied!'; btn.style.color = 'var(--accent)';
+    setTimeout(()=>{ btn.textContent='Copy'; btn.style.color=''; }, 2000);
+  });
+}
+
+// ══════════════════════════════════════════════
+// DEVICE DETECT
+// ══════════════════════════════════════════════
+function detectDevice() {
+  // Optimistic — actual detection happens server-side
+  // Show "Detecting…" then resolve to CPU (server will show real status)
+  setTimeout(()=>{
+    document.getElementById('sb-device').textContent = 'CPU';
+  }, 800);
+  // If the server is up, fetch models (quick health-check)
+  fetch('/api/models').then(r=>r.json()).then(()=>{
+    document.getElementById('sb-device').textContent = 'Ready';
+  }).catch(()=>{});
+}
+
+// ══════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════
+function fmtDur(s) {
+  if (s < 60) return s.toFixed(0) + 's';
+  return Math.floor(s/60) + 'm ' + Math.floor(s%60) + 's';
+}
+
+let toastT;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(()=>el.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
